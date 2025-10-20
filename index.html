@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAK TRI | Music Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #ff0066;
+            --secondary: #00ffcc;
+            --dark: #0a0a0a;
+            --light: #ffffff;
+            --accent: #9900ff;
+            --card-bg: rgba(30, 30, 46, 0.7);
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            color: var(--light);
+            overflow-x: hidden;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header Styles */
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 0;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .artist-name {
+            font-size: 1.2rem;
+            color: #ccc;
+            text-align: center;
+            margin-top: 0.5rem;
+        }
+
+        .last-updated {
+            color: #ccc;
+            font-size: 0.9rem;
+        }
+
+        /* Stats Overview */
+        .stats-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(255, 0, 102, 0.2);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+        }
+
+        .stat-card i {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-card h3 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card p {
+            color: #ccc;
+            font-size: 0.9rem;
+        }
+
+        .trend {
+            display: inline-flex;
+            align-items: center;
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 20px;
+            background: rgba(0, 255, 204, 0.1);
+            color: var(--secondary);
+        }
+
+        .trend.down {
+            background: rgba(255, 0, 102, 0.1);
+            color: var(--primary);
+        }
+
+        /* Dashboard Layout */
+        .dashboard-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* Chart Containers */
+        .chart-container {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-header h2 {
+            font-size: 1.5rem;
+            background: linear-gradient(45deg, var(--secondary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .chart-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .chart-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .chart-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .chart-btn.active {
+            background: var(--primary);
+        }
+
+        /* Platform Grid */
+        .platform-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .platform-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+
+        .platform-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .platform-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin: 0 auto 1rem;
+            color: white;
+        }
+
+        .platform-icon.spotify { background: #1DB954; }
+        .platform-icon.apple { background: #FA243C; }
+        .platform-icon.youtube { background: #FF0000; }
+        .platform-icon.instagram { background: #E4405F; }
+        .platform-icon.tiktok { background: #000000; }
+        .platform-icon.whatsapp { background: #25D366; }
+        .platform-icon.soundcloud { background: #ff7700; }
+        .platform-icon.deezer { background: #feaa2d; }
+
+        .platform-card h3 {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .platform-username {
+            color: #ccc;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .platform-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1rem;
+        }
+
+        .platform-stat {
+            text-align: center;
+        }
+
+        .platform-stat .value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .platform-stat .label {
+            font-size: 0.8rem;
+            color: #ccc;
+        }
+
+        /* Recent Activity */
+        .activity-list {
+            list-style: none;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            font-size: 1.2rem;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .activity-details {
+            flex: 1;
+        }
+
+        .activity-details p {
+            margin-bottom: 0.2rem;
+        }
+
+        .activity-time {
+            font-size: 0.8rem;
+            color: #ccc;
+        }
+
+        /* Map Container */
+        .map-container {
+            height: 200px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ccc;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .dashboard-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .stats-overview {
+                grid-template-columns: 1fr;
+            }
+            
+            .platform-grid {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+            
+            .dashboard-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        /* Fake Detection */
+        .fake-detection {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .fake-badge {
+            padding: 0.2rem 0.5rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .fake-badge.real {
+            background: rgba(0, 255, 204, 0.2);
+            color: var(--secondary);
+        }
+
+        .fake-badge.fake {
+            background: rgba(255, 0, 102, 0.2);
+            color: var(--primary);
+        }
+
+        /* Music Player */
+        .music-player {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: 2rem;
+        }
+
+        .player-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .play-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .track-info h4 {
+            margin-bottom: 0.5rem;
+        }
+
+        .track-info p {
+            color: #ccc;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <header class="dashboard-header">
+            <div>
+                <div class="logo">RAK TRI</div>
+                <div class="artist-name">Funk/Phonk Artist • Azad Jammu & Kashmir</div>
+            </div>
+            <div class="last-updated">Last updated: <span id="update-time">Just now</span></div>
+        </header>
+
+        <!-- Stats Overview -->
+        <section class="stats-overview">
+            <div class="stat-card">
+                <i class="fas fa-users"></i>
+                <h3 id="total-visitors">12,847</h3>
+                <p>Total Visitors</p>
+                <div class="trend">+12% this week</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-mouse-pointer"></i>
+                <h3 id="total-clicks">34,589</h3>
+                <p>Total Clicks</p>
+                <div class="trend">+8% this week</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-chart-line"></i>
+                <h3 id="engagement-rate">4.2%</h3>
+                <p>Engagement Rate</p>
+                <div class="trend">+1.2% this week</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-user-check"></i>
+                <h3 id="real-visitors">98%</h3>
+                <p>Real Visitors</p>
+                <div class="fake-detection">
+                    <span class="fake-badge real">Real Traffic</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dashboard Content -->
+        <div class="dashboard-content">
+            <div class="main-content">
+                <!-- Platform Performance Chart -->
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h2>Platform Performance</h2>
+                        <div class="chart-actions">
+                            <button class="chart-btn active">Weekly</button>
+                            <button class="chart-btn">Monthly</button>
+                            <button class="chart-btn">Yearly</button>
+                        </div>
+                    </div>
+                    <canvas id="platformChart"></canvas>
+                </div>
+
+                <!-- Music Platforms - RAK - TRI -->
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h2>Music Platforms - RAK - TRI</h2>
+                        <div class="chart-actions">
+                            <button class="chart-btn active">Clicks</button>
+                            <button class="chart-btn">Streams</button>
+                        </div>
+                    </div>
+                    <div class="platform-grid">
+                        <!-- Spotify -->
+                        <div class="platform-card" data-platform="spotify" data-url="https://open.spotify.com/artist/1S7sMa3pebhdGYBssOxuIT">
+                            <div class="platform-icon spotify">
+                                <i class="fab fa-spotify"></i>
+                            </div>
+                            <h3>Spotify</h3>
+                            <div class="platform-username">RAK - TRI</div>
+                            <div class="platform-stats">
+                                <div class="platform-stat">
+                                    <div class="value">8,742</div>
+                                    <div class="label">Clicks</div>
+                                </div>
+                                <div class="platform-stat">
+                                    <div class="value">32%</div>
+                                    <div class="label">Share</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Apple Music -->
+                        <div class="platform-card" data-platform="apple" data-url="https://music.apple.com/us/artist/rak-tri/">
+                            <div class="platform-icon apple">
+                                <i class="fab fa-apple"></i>
+                            </div>
+                            <h3>Apple Music</h3>
+                            <div class="platform-username">RAK - TRI</div>
+                            <div class="platform-stats">
+                                <div class="platform-stat">
+                                    <div class="value">4,231</div>
+                                    <div class="label">Clicks</div>
+                                </div>
+                                <div class="platform-stat">
+                                    <div class="value">18%</div>
+                                    <div class="label">Share</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SoundCloud -->
+                        <div class="platform-card" data-platform="soundcloud" data-url="https://soundcloud.com/rak-tri">
+                            <div class="platform-icon soundcloud">
+                                <i class="fab fa-soundcloud"></i>
+                            </div>
+                            <h3>SoundCloud</h3>
+                            <div class="platform-username">RAK - TRI</div>
+                            <div class="platform-stats">
+                                <div class="platform-stat">
+                                    <div class="value">2,456</div>
+                                    <div class="label">Clicks</div>
+                                </div>
+                                <div class="platform-stat">
+                                    <div class="value">11%</div>
+                                    <div class="label">Share</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Deezer -->
+                        <div class="platform-card" data-platform="deezer" data-url="https://www.deezer.com/artist/rak-tri">
+                            <div class="platform-icon deezer">
+                                <i class="fab fa-deezer"></i>
+                            </div>
+                            <h3>Deezer</h3>
+                            <div class="platform-username">RAK - TRI</div>
+                            <div class="platform-stats">
+                                <div class="platform-stat">
+                                    <div class="value">1,876</div>
+                                    <div class="label">Clicks</div>
+                                </div>
+                                <div class="platform-stat">
+                                    <div class="value">8%</div>
+                                    <div class="label">Share</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Social Media Platforms -->
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h2>Social Media Platforms</h2>
+                    </div>
+                    <div class="platform-grid">
+                        <!-- YouTube -->
+                        <div class="platform-card" data-platform="youtube" data-url="https://www.youtube.com/@officialrakmusic">
+                            <div class="platform-icon youtube">
+                                <i class="fab fa-youtube"></i>
+                            </div>
+                            <h3>YouTube</h3>
+                            <div class="platform-username">@officialrakmusic</div>
+                            <div class="platform-stats">
+                                <div class="platform-stat">
+                                    <div class="value">5,987</div>
+                                    <div class="label">Clicks</div>
+                                </div>
+                                <div class="platform-stat">
+                                    <div class="value">26%</div>
+                                    <div class="label">Share</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Instagram -->
+                        <div class="platform-card" data-platform="instagram" data-url="https://www.instagram.com/officialrakmusic">
+                            <div class="platform-icon instagram">
+                                <i class="fab fa-instagram"></i>
+                            </div>
+                            <h3>Instagram</h3>
+                            <div class="platform-username">@officialrakmusic</div>
+                            <div class="platform-stats">
+                                <div class="platform-stat">
+                                    <div class="value">3,421</div>
+                                    <div class="label">Clicks</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TikTok -->
+                        <div class="platform-card" data-platform="tiktok" data-url="https://www.tiktok.com/@rakmusic03">
+                            <div class="platform-icon tiktok">
+                                <i class="fab fa-tiktok"></i>
+                            </div>
+                            <h3>TikTok</h3>
+                            <div class="platform-username">@rakmusic03</div>
+                            <div class="platform-stats">
+                                <div class="platform-stat">
+                                    <div class="value">2,987</div>
+                                    <div class="label">Clicks</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- WhatsApp -->
+                        <div class="platform-card" data-platform="whatsapp" data-url="https://whatsapp.com/channel/0029VaiHQOPDeON4ygIN402M">
+                            <div class="platform-icon whatsapp">
+                                <i class="fab fa-whatsapp"></i>
+                            </div>
+                            <h3>WhatsApp</h3>
+                            <div class="platform-username">Channel</div>
+                            <div class="platform-stats">
+                                <div class="platform-stat">
+                                    <div class="value">1,234</div>
+                                    <div class="label">Clicks</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <!-- Real-time Activity -->
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h2>Recent Activity</h2>
+                    </div>
+                    <ul class="activity-list" id="activity-list">
+                        <li class="activity-item">
+                            <div class="activity-icon spotify">
+                                <i class="fab fa-spotify"></i>
+                            </div>
+                            <div class="activity-details">
+                                <p>New click on Spotify</p>
+                                <div class="activity-time">2 minutes ago</div>
+                            </div>
+                        </li>
+                        <li class="activity-item">
+                            <div class="activity-icon apple">
+                                <i class="fab fa-apple"></i>
+                            </div>
+                            <div class="activity-details">
+                                <p>Stream on Apple Music</p>
+                                <div class="activity-time">5 minutes ago</div>
+                            </div>
+                        </li>
+                        <li class="activity-item">
+                            <div class="activity-icon youtube">
+                                <i class="fab fa-youtube"></i>
+                            </div>
+                            <div class="activity-details">
+                                <p>YouTube channel view</p>
+                                <div class="activity-time">12 minutes ago</div>
+                            </div>
+                        </li>
+                        <li class="activity-item">
+                            <div class="activity-icon instagram">
+                                <i class="fab fa-instagram"></i>
+                            </div>
+                            <div class="activity-details">
+                                <p>Instagram profile visit</p>
+                                <div class="activity-time">18 minutes ago</div>
+                            </div>
+                        </li>
+                        <li class="activity-item">
+                            <div class="activity-icon tiktok">
+                                <i class="fab fa-tiktok"></i>
+                            </div>
+                            <div class="activity-details">
+                                <p>TikTok video view</p>
+                                <div class="activity-time">25 minutes ago</div>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Visitor Map -->
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h2>Visitor Locations</h2>
+                    </div>
+                    <div class="map-container">
+                        <p>Live Visitor Map</p>
+                    </div>
+                </div>
+
+                <!-- Traffic Sources -->
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h2>Traffic Sources</h2>
+                    </div>
+                    <canvas id="trafficChart"></canvas>
+                </div>
+
+                <!-- Music Player -->
+                <div class="music-player">
+                    <h3>Now Playing</h3>
+                    <div class="track-info">
+                        <h4>DARK 340</h4>
+                        <p>RAK - TRI • Electronic</p>
+                    </div>
+                    <div class="player-controls">
+                        <button class="play-btn">
+                            <i class="fas fa-play"></i>
+                        </button>
+                        <div class="track-progress">
+                            <div style="color: #ccc; font-size: 0.9rem;">0:00 / 3:45</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Update time
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('update-time').textContent = now.toLocaleTimeString();
+        }
+        
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // Platform Performance Chart
+        const platformCtx = document.getElementById('platformChart').getContext('2d');
+        const platformChart = new Chart(platformCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Spotify', 'Apple Music', 'YouTube', 'SoundCloud', 'Deezer', 'Instagram', 'TikTok', 'WhatsApp'],
+                datasets: [{
+                    label: 'Clicks This Week',
+                    data: [8742, 4231, 5987, 2456, 1876, 3421, 2987, 1234],
+                    backgroundColor: [
+                        '#1DB954', '#FA243C', '#FF0000', '#ff7700', '#feaa2d', '#E4405F', '#000000', '#25D366'
+                    ],
+                    borderColor: [
+                        '#1DB954', '#FA243C', '#FF0000', '#ff7700', '#feaa2d', '#E4405F', '#000000', '#25D366'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        },
+                        ticks: {
+                            color: '#ccc'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        },
+                        ticks: {
+                            color: '#ccc'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Traffic Sources Chart
+        const trafficCtx = document.getElementById('trafficChart').getContext('2d');
+        const trafficChart = new Chart(trafficCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Direct', 'Social Media', 'Search Engines', 'Referrals'],
+                datasets: [{
+                    data: [45, 30, 15, 10],
+                    backgroundColor: [
+                        '#ff0066', '#00ffcc', '#9900ff', '#ffcc00'
+                    ],
+                    borderColor: [
+                        '#ff0066', '#00ffcc', '#9900ff', '#ffcc00'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#ccc',
+                            padding: 20
+                        }
+                    }
+                }
+            }
+        });
+
+        // Simulate real-time updates
+        function simulateRealTimeUpdates() {
+            setInterval(() => {
+                // Update visitor count
+                const visitorElement = document.getElementById('total-visitors');
+                let visitors = parseInt(visitorElement.textContent.replace(',', ''));
+                visitors += Math.floor(Math.random() * 3);
+                visitorElement.textContent = visitors.toLocaleString();
+                
+                // Update click count
+                const clickElement = document.getElementById('total-clicks');
+                let clicks = parseInt(clickElement.textContent.replace(',', ''));
+                clicks += Math.floor(Math.random() * 8);
+                clickElement.textContent = clicks.toLocaleString();
+                
+                // Add a new activity
+                const activities = [
+                    { platform: 'spotify', text: 'New click on Spotify', icon: 'fab fa-spotify' },
+                    { platform: 'apple', text: 'Stream on Apple Music', icon: 'fab fa-apple' },
+                    { platform: 'youtube', text: 'YouTube channel view', icon: 'fab fa-youtube' },
+                    { platform: 'soundcloud', text: 'SoundCloud listen', icon: 'fab fa-soundcloud' },
+                    { platform: 'deezer', text: 'Deezer stream', icon: 'fab fa-deezer' },
+                    { platform: 'instagram', text: 'Instagram profile visit', icon: 'fab fa-instagram' },
+                    { platform: 'tiktok', text: 'TikTok video view', icon: 'fab fa-tiktok' }
+                ];
+                
+                const randomActivity = activities[Math.floor(Math.random() * activities.length)];
+                const activityList = document.getElementById('activity-list');
+                const newActivity = document.createElement('li');
+                newActivity.className = 'activity-item';
+                newActivity.innerHTML = `
+                    <div class="activity-icon ${randomActivity.platform}">
+                        <i class="${randomActivity.icon}"></i>
+                    </div>
+                    <div class="activity-details">
+                        <p>${randomActivity.text}</p>
+                        <div class="activity-time">Just now</div>
+                    </div>
+                `;
+                
+                activityList.insertBefore(newActivity, activityList.firstChild);
+                
+                // Remove old activities if there are too many
+                if (activityList.children.length > 5) {
+                    activityList.removeChild(activityList.lastChild);
+                }
+            }, 3000); // Update every 3 seconds
+        }
+
+        // Initialize real-time updates
+        simulateRealTimeUpdates();
+
+        // Platform card click tracking
+        document.querySelectorAll('.platform-card').forEach(card => {
+            card.addEventListener('click', function() {
+                const platform = this.getAttribute('data-platform');
+                const url = this.getAttribute('data-url');
+                
+                // Update click count for this platform
+                const valueElement = this.querySelector('.value');
+                let clicks = parseInt(valueElement.textContent.replace(',', ''));
+                clicks += 1;
+                valueElement.textContent = clicks.toLocaleString();
+                
+                // Update total clicks
+                const totalClicksElement = document.getElementById('total-clicks');
+                let totalClicks = parseInt(totalClicksElement.textContent.replace(',', ''));
+                totalClicks += 1;
+                totalClicksElement.textContent = totalClicks.toLocaleString();
+                
+                // Show visual feedback
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 200);
+                
+                // Open platform URL in new tab
+                window.open(url, '_blank');
+            });
+        });
+
+        // Fake traffic detection simulation
+        function checkForFakeTraffic() {
+            const fakeProbability = 0.02; // 2% chance of fake traffic
+            
+            setInterval(() => {
+                if (Math.random() < fakeProbability) {
+                    // Simulate fake traffic detection
+                    const realVisitorsElement = document.getElementById('real-visitors');
+                    const fakeBadge = document.querySelector('.fake-badge');
+                    
+                    // Decrease real visitors percentage
+                    let realPercentage = parseInt(realVisitorsElement.textContent);
+                    if (realPercentage > 90) {
+                        realPercentage -= 1;
+                        realVisitorsElement.textContent = realPercentage + '%';
+                        
+                        // Change badge if percentage drops too low
+                        if (realPercentage < 95) {
+                            fakeBadge.textContent = 'Suspicious Traffic';
+                            fakeBadge.className = 'fake-badge fake';
+                        }
+                    }
+                }
+            }, 10000); // Check every 10 seconds
+        }
+
+        // Initialize fake traffic detection
+        checkForFakeTraffic();
+
+        // Play button functionality
+        const playBtn = document.querySelector('.play-btn');
+        let isPlaying = false;
+        
+        playBtn.addEventListener('click', function() {
+            isPlaying = !isPlaying;
+            const icon = this.querySelector('i');
+            
+            if (isPlaying) {
+                icon.className = 'fas fa-pause';
+                this.style.background = 'var(--secondary)';
+            } else {
+                icon.className = 'fas fa-play';
+                this.style.background = 'var(--primary)';
+            }
+        });
+    </script>
+</body>
+</html>
